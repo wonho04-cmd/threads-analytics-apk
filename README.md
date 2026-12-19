@@ -6,6 +6,8 @@
 - 패키지명: `com.wonho.threadsanalytics`
 - 앱 이름: `스레드 분석기`
 - compileSdk / targetSdk: 34, minSdk: 24
+- 버전: 1.1.0 (versionCode 2) — 🔥 인용 추천 / 📊 내 계정 분석 / 💡 터지는 공식 탭
+- 권한: INTERNET (feed.json 원격 새로고침용, 실패 시 앱 내장 데이터로 동작)
 - AGP 8.5.2 · Kotlin 2.0.21 · Gradle 8.7 · JDK 17
 
 ## 구조
@@ -62,6 +64,13 @@ threads-analytics-apk/
 
 Gradle 8.7과 JDK 17이 있으면 `gradle assembleDebug` (wrapper jar는 포함하지 않았습니다).
 결과물: `app/build/outputs/apk/debug/app-debug.apk`.
+
+## 데이터 갱신 (v1.1.0~)
+
+- 저장소 루트 `feed.json`: `updated_at`, `account`(30일 지표 + 최근 20개 글), `viral_formula`, `quote_picks`(인기글 8개 + 인용 멘트 초안).
+- 앱의 `🔥 인용 추천` 탭 **새로고침** 버튼은 `https://raw.githubusercontent.com/wonho04-cmd/threads-analytics-apk/main/feed.json?t=<시각>`을 불러옵니다. 저장소가 비공개이거나 오프라인이면 조용히 앱에 내장된 `EMBEDDED_FEED`로 폴백합니다.
+- **추추에게 새로 긁어와 요청** 버튼은 `prompt:스레드 인용 인기글 지금 새로 긁어서 feed.json 업데이트해 줘` 링크로, WebView가 문구를 클립보드에 복사하고 토스트로 안내합니다. 피클 채팅에 붙여넣으면 됩니다.
+- `feed.json`을 갱신해 push하면 `새로고침`으로 최신 인용 추천을 받을 수 있습니다(저장소가 공개일 때). APK 내장 데이터까지 바꾸려면 `mini-apps/threads-analytics/index.html`을 다시 복사해 재빌드합니다.
 
 ## 데이터 갱신
 
