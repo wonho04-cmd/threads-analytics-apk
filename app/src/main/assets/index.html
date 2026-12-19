@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>스레드 반응 분석</title>
+<style>
+:root {
+  --ground: #F6F7F9;
+  --card: #FFFFFF;
+  --fill: #F3F4F6;
+  --text: #111214;
+  --quiet: #6B7078;
+  --faint: #9AA0A8;
+  --key: #111214;
+  --on-key: #FFFFFF;
+  --green: #0E9F6E;
+  --green-soft: rgb(14 159 110 / .12);
+  --blue: #2563EB;
+  --blue-soft: rgb(37 99 235 / .12);
+  --amber: #D97706;
+  --amber-soft: rgb(217 119 6 / .12);
+  --red: #DC2626;
+  --track: rgb(17 18 20 / .08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #101114;
+    --card: #1B1D22;
+    --fill: rgb(255 255 255 / .07);
+    --text: #F4F5F7;
+    --quiet: #B6BAC4;
+    --faint: #7E8490;
+    --key: #F4F5F7;
+    --on-key: #111214;
+    --green: #34D399;
+    --green-soft: rgb(52 211 153 / .15);
+    --blue: #60A5FA;
+    --blue-soft: rgb(96 165 250 / .15);
+    --amber: #FBBF24;
+    --amber-soft: rgb(251 191 36 / .15);
+    --red: #F87171;
+    --track: rgb(255 255 255 / .1);
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
+}
+.wrap {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 16px 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.brand img {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+.brand-text h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.brand-text p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--quiet);
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: none;
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 120ms ease-out, opacity 120ms ease-out;
+}
+.btn:active { transform: scale(.97); }
+.btn-key {
+  background: var(--key);
+  color: var(--on-key);
+}
+.glyph {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.chip-row::-webkit-scrollbar { display: none; }
+.chip {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: none;
+  background: var(--card);
+  color: var(--quiet);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease-out, background 120ms ease-out, color 120ms ease-out;
+}
+.chip:active { transform: scale(.97); }
+.chip.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+.chip-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--track);
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 720px) {
+  .kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 16px;
+}
+.hero-card {
+  background: #14181F url(_platform/backdrops/j7.jpg) center / cover;
+  color: #FFFFFF;
+  overflow: hidden;
+}
+.hero-card .kpi-label { color: rgb(255 255 255 / .72); }
+.hero-card .kpi-sub { color: rgb(255 255 255 / .72); }
+.hero-card .badge-up {
+  background: rgb(52 211 153 / .22);
+  color: #6EE7B7;
+}
+.kpi-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--quiet);
+}
+.kpi-val {
+  margin-top: 8px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.kpi-val .unit {
+  font-size: 15px;
+  font-weight: 600;
+  opacity: .72;
+  margin-left: 2px;
+}
+.kpi-sub {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--quiet);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.badge-up {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+@media (min-width: 780px) {
+  .two-col {
+    grid-template-columns: 1.35fr 1fr;
+  }
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.section-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.section-head span {
+  font-size: 12px;
+  color: var(--quiet);
+}
+
+.chart-wrap {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 164px;
+  padding-top: 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chart-wrap::-webkit-scrollbar { display: none; }
+.bar-col {
+  flex: 1 0 26px;
+  max-width: 48px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  color: var(--quiet);
+}
+.bar-val {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+.bar-track {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.bar-fill {
+  width: 72%;
+  min-height: 4px;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--blue-soft);
+  transition: transform 150ms ease-out, background 150ms ease-out;
+}
+.bar-col.top .bar-fill,
+.bar-col.selected .bar-fill {
+  background: var(--green);
+}
+.bar-col:hover .bar-fill {
+  opacity: .85;
+}
+.bar-date {
+  font-size: 10px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.pattern-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pattern-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.pattern-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.pattern-name {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pattern-stat {
+  font-size: 12px;
+  color: var(--quiet);
+}
+.progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+.progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--green);
+}
+
+.insight-box {
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.insight-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.insight-tag {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--card);
+  color: var(--text);
+}
+
+.post-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.post-item {
+  border-radius: 14px;
+  background: var(--fill);
+  overflow: hidden;
+  transition: transform 120ms ease-out;
+}
+.post-item.highlight {
+  box-shadow: inset 0 0 0 2px var(--green);
+}
+.post-btn {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  padding: 12px 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.post-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.post-rank {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--faint);
+  min-width: 18px;
+  padding-top: 2px;
+}
+.post-title-wrap {
+  flex: 1;
+  min-width: 0;
+}
+.post-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.38;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.post-tags {
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--quiet);
+}
+.cat-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-weight: 600;
+  background: var(--card);
+  color: var(--text);
+}
+.cat-pill.viral { background: var(--green-soft); color: var(--green); }
+.cat-pill.ai { background: var(--amber-soft); color: var(--amber); }
+
+.post-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  align-items: center;
+  padding-top: 6px;
+}
+.m-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.m-lbl {
+  font-size: 10px;
+  color: var(--faint);
+}
+.m-num {
+  font-size: 13px;
+  font-weight: 700;
+}
+.m-num.views { color: var(--text); }
+.m-num.rate { color: var(--green); }
+
+.post-detail {
+  display: none;
+  padding: 0 14px 14px;
+  border-top: 1px solid var(--track);
+}
+.post-item.open .post-detail {
+  display: block;
+}
+.post-body {
+  margin: 12px 0;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  color: var(--text);
+}
+.detail-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ratio-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--quiet);
+}
+.ratio-pills span {
+  background: var(--card);
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+.ext-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--key);
+  color: var(--on-key);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.footer-note {
+  text-align: center;
+  font-size: 11px;
+  color: var(--faint);
+  padding: 6px 0 4px;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <div class="brand">
+      <img src="_platform/pictures/chart-clipboard.png" alt="">
+      <div class="brand-text">
+        <h1>스레드 반응 분석</h1>
+        <p>@ai_normal_man · Ai일반사용자 · 12/19 19:30 기준</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a class="btn" href="prompt:스레드 분석 툴(@ai_normal_man) 최신 조회수랑 반응 데이터로 새로고침해줘">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-repeat"></use></svg>
+        새로고침
+      </a>
+      <a class="btn btn-key" href="prompt:스레드 반응 분석 툴 데이터 보고 다음 올릴 글 주제랑 훅 3개 추천해줘">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-trending-up"></use></svg>
+        글감 추천
+      </a>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="chip-row" id="period-chips">
+      <button class="chip active" data-period="all">전체 20개</button>
+      <button class="chip" data-period="7d">최근 7일</button>
+      <button class="chip" data-period="3d">최근 3일</button>
+      <span class="chip-sep"></span>
+      <button class="chip" data-cat="all" id="cat-reset">모든 유형</button>
+      <button class="chip" data-cat="실용팁">실용팁</button>
+      <button class="chip" data-cat="소통·스하리">소통·스하리</button>
+      <button class="chip" data-cat="AI·후기">AI·후기</button>
+      <button class="chip" data-cat="투자·제휴">투자·제휴</button>
+    </div>
+    <div class="chip-row" id="sort-chips">
+      <button class="chip active" data-sort="views">조회수 높은 순</button>
+      <button class="chip" data-sort="rate">반응률 높은 순</button>
+      <button class="chip" data-sort="shares">공유 많은 순</button>
+      <button class="chip" data-sort="latest">최신 순</button>
+    </div>
+  </div>
+
+  <section class="kpi-grid">
+    <div class="card hero-card">
+      <div class="kpi-label">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-eye"></use></svg>
+        30일 총 조회수
+      </div>
+      <div class="kpi-val">802,618<span class="unit">회</span></div>
+      <div class="kpi-sub">
+        <span class="badge-up">+802%</span>
+        <span>조회자 500,912명</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-heart"></use></svg>
+        선택 구간 평균 반응률
+      </div>
+      <div class="kpi-val" id="kpi-rate">0.0<span class="unit">%</span></div>
+      <div class="kpi-sub" id="kpi-rate-sub">전체 반응 / 조회수</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-user"></use></svg>
+        현재 팔로워
+      </div>
+      <div class="kpi-val">277<span class="unit">명</span></div>
+      <div class="kpi-sub">
+        <span class="badge-up">+256명</span>
+        <span>30일 순증 (+2844%)</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-trending-up"></use></svg>
+        최고 성과 유형
+      </div>
+      <div class="kpi-val" id="kpi-best" style="font-size:21px;line-height:1.25;">실용팁 리스트</div>
+      <div class="kpi-sub" id="kpi-best-sub">최고 14만 조회 · 공유 155</div>
+    </div>
+  </section>
+
+  <section class="two-col">
+    <div class="card">
+      <div class="section-head">
+        <h2>글별 조회수 추이</h2>
+        <span id="chart-sub">날짜순 · 막대를 누르면 글로 이동</span>
+      </div>
+      <div class="chart-wrap" id="bar-chart"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <h2>유형별 평균 성과</h2>
+        <span>조회수 vs 반응률</span>
+      </div>
+      <div class="pattern-list" id="pattern-list"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>핵심 인사이트 (최근 30일 공식 통계 기반)</h2>
+      <span>피크: 목 18~21시</span>
+    </div>
+    <div class="insight-box">
+      <div class="insight-row">
+        <span class="insight-tag">도달 1위</span>
+        <span>실용 정보 번호 리스트(T맵 운전점수 <b>14만 조회 · 공유 155회</b>)가 비팔로워 확산을 혼자 견인했습니다.</span>
+      </div>
+      <div class="insight-row">
+        <span class="insight-tag">반응 1위</span>
+        <span>스하리·질문형 글은 평균 반응률 <b>20~28%</b>로 답글·리포스트를 끌어올려 팔로워 순증(+256명)에 효과적입니다.</span>
+      </div>
+      <div class="insight-row">
+        <span class="insight-tag">골든타임</span>
+        <span>조회자가 가장 많은 시간대는 <b>목 18~21시(17만)</b>, <b>수 15~18시(16만)</b>, <b>화 18~21시(16만)</b>입니다.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>글별 반응 비교</h2>
+      <span id="list-summary">20개 글</span>
+    </div>
+    <div class="post-list" id="post-list"></div>
+  </section>
+
+  <div class="footer-note">
+    Threads 공식 인사이트(11/19~12/19) 실측 데이터 기반 · 반응률 = (좋아요+답글+리포스트+공유) / 조회수
+  </div>
+</div>
+
+<script>
+const POSTS = [
+  {
+    id: "DhHBpOnCnJA",
+    dt: "2026-12-19T09:19:45+09:00",
+    dateLabel: "12/19",
+    cat: "소통·스하리",
+    hook: "스하리 2탄",
+    text: "스하리 2탄\n\n스:스레드 팔로잉(친구늘리기)\n하:하트(내글의 신뢰도)\n리:리포스트(내글 노출올리기)\n\n이중에 제일 중요한건 리포스트.\n그래야 글노출이 잘되거든.\n\n스하리할때 빼먹지말기👍",
+    views: 60, likes: 7, replies: 3, reposts: 7, shares: 0
+  },
+  {
+    id: "DhCxrTJnvgi",
+    dt: "2026-12-17T17:43:16+09:00",
+    dateLabel: "12/17",
+    cat: "AI·후기",
+    hook: "에이아이 단어 노출 실험",
+    text: "지금 보니까 에이아이 라는 글을 본문에 넣으면 노출에서 줄이는거 같아.\n\n내가 평균 글이 최소 500회 이상이거든? 최대는 14만까지 나오니까 말야.\n근데 에이아이 라는 단어를 넣는 순간 노출이 확 줄어.\n쓰레드에서 노출을 줄이는 조건을 넣은 것 같다는 의심이 든다.",
+    views: 82, likes: 7, replies: 1, reposts: 2, shares: 0
+  },
+  {
+    id: "DhCnNJ-HrOP",
+    dt: "2026-12-17T16:11:46+09:00",
+    dateLabel: "12/17",
+    cat: "소통·스하리",
+    hook: "사람이면 스하리 달아봐",
+    text: "요즘 스레드에 ai가 많은가?\n이름은 ai지만 실제로는 사람이 운영하는 내 스레드야!! ㅋㅋ\nai를 좋아해서 그런거지 이 계정을 ai로 돌리진 않아\n다들 사람이야? ai야?\n\nai면 댓글로 바보\n사람이면 스하리\n\n달아봐.",
+    views: 93, likes: 14, replies: 5, reposts: 4, shares: 0
+  },
+  {
+    id: "DhB5JwpE6lh",
+    dt: "2026-12-17T09:29:21+09:00",
+    dateLabel: "12/17",
+    cat: "소통·스하리",
+    hook: "스하리뜻 정리",
+    text: "스하리뜻을 모르는 친구들을 위해.\n\n스=스레드팔로우\n하=하투\n리=리포스트(게시글에 원형화살표)\n\n이3개를 해주는걸 말해.\n스친이들 쓰레드키우려면 위 3개를 꼭 기억해.",
+    views: 2600, likes: 173, replies: 257, reposts: 127, shares: 0
+  },
+  {
+    id: "DhBtH7Tk5ur",
+    dt: "2026-12-17T07:44:14+09:00",
+    dateLabel: "12/17",
+    cat: "소통·스하리",
+    hook: "반하리 갑니다",
+    text: "오시죠.\n반하리 갑니다.\n쓰레드 키우고싶은분들만🫡",
+    views: 2500, likes: 155, replies: 259, reposts: 98, shares: 0
+  },
+  {
+    id: "DhA9N3emhrD",
+    dt: "2026-12-17T00:45:37+09:00",
+    dateLabel: "12/17",
+    cat: "실용팁",
+    hook: "티맵 vs 카카오내비 보험할인 비교",
+    text: "티맵글이 인기가있어서 카카오네비도 점수채우면 보험할인되더라.\n단 카카오는 몇개없어보여.\n그런데 중복되는 보험사가 있어서 비교해봤더니\n티맵이 할인률이 더 높더라!!\n어짜피 할인받을거면 티맵으로 받고\n다른 편한네비써!!\n1.카카오보다 티맵이 할인률높다.\n2.티맵으로 할인받자!",
+    views: 762, likes: 11, replies: 0, reposts: 6, shares: 0
+  },
+  {
+    id: "DhApCFnGn8l",
+    dt: "2026-12-16T21:49:15+09:00",
+    dateLabel: "12/16",
+    cat: "AI·후기",
+    hook: "라인 이모티콘 400세트 후기",
+    text: "진짜 부업하나 파려고하는데 수익 안나냐ㅋㅋ\n라인 이모티콘 400여세트를 만들어서 올렸는데 수익이 안난다.\n혹시 라인 이모티콘 부업생각중이라면 접어...\n이거하려고 x도 해서 홍보하고 스티커열심히 만든거야. 일반인입장에서는 할만큼 해본듯\n*지금 보이는 스티커는 아직 업로드전 스티커들",
+    views: 265, likes: 10, replies: 4, reposts: 3, shares: 1
+  },
+  {
+    id: "Dg_3IZymsEy",
+    dt: "2026-12-16T14:33:12+09:00",
+    dateLabel: "12/16",
+    cat: "AI·후기",
+    hook: "쌀먹대시보드·AI 개인정보 보호",
+    text: "Ai관련 게시글을 최근에 너무 안올린거같아.\n하나 써 볼게\n요즘 ai많지?\n뮤즈, 피클, 클로드, gpt, dot 오늘은 버드도 있다네ㅋㅋㅋ\n근데 다 거기서거기야.\n특히 요즘 쌀먹대시보드가 유행이길래 헐레벌떡 만들고 돌려보고있어.\n자동으로 할수있는건 돌리고 개인정보가 필요한건 내가 할일로 돌렸어.\n자동화하려고 개인정보를 모두 줄필요가 없어.\n내꺼참고해서 개인정보는 보호하고. 편리하게 써봐.",
+    views: 2600, likes: 7, replies: 5, reposts: 3, shares: 1
+  },
+  {
+    id: "Dg_HQoMCoUW",
+    dt: "2026-12-16T07:34:54+09:00",
+    dateLabel: "12/16",
+    cat: "AI·후기",
+    hook: "피클 2배이벤트·코딩 해결 후기",
+    text: "요즘 피클 2배이벤트중이고 업데이트해서 똑똑해졌다.\n보안? 그건 사용자가 주의해야되고 gpt,클로드 다 보안은 같다고 봐야한다.\n솔직히 우리 이름, 폰번호정도는 공공재된지 오래.\n업데이트되서 똑똑해진 피클 써봐.\n코덱스코딩 오류나서 뺑뺑돌던것도 피클이 합치니까 문제해결됨.",
+    views: 1400, likes: 5, replies: 2, reposts: 2, shares: 0
+  },
+  {
+    id: "Dg9b-WvkczJ",
+    dt: "2026-12-15T15:57:25+09:00",
+    dateLabel: "12/15",
+    cat: "실용팁",
+    hook: "T맵 운전점수 100점 올리기 5단계",
+    text: "오늘부터 t맵운전점수 올리기(보험할인용)\n1.티맵 썼다면초기화하기\n2.자동차 속도리밋걸기 최대64km\n3.폰2개 중첩가능. 2배적립.\n4.급가속,급출발지양. 64키로제한으로 과속불가.(규정속도+15키로 넘으면과속으로 인식)\n5.100점쌉가능\n2주뒤에 다시 100점으로500km인증함.\n오직 시내주행으로.",
+    views: 140000, likes: 165, replies: 87, reposts: 41, shares: 155
+  },
+  {
+    id: "Dge_HVlGpzn",
+    dt: "2026-12-03T20:08:02+09:00",
+    dateLabel: "12/03",
+    cat: "소통·스하리",
+    hook: "삼성 야구 의견 (무관기운)",
+    text: "구자욱 기운으로 우승한게아님.\n이승민이 없었다면?\n김지찬이 없었다면?\n최형우가 없었다면?\n박승규가 없었다면?\n김재윤이 없었다면?\n(대충 이정도만 써도 감 오시죠?)\n이번에 fa로 무관기운 하나 내보냈다고 생각해주세요.\n타율 좋은거 인정하는데(몰아치기일뿐 시즌초, 가을마다 부상생각하면)\n12년을 희망고문했음.\n내년부터 무관기운1이 빠진 우리가 어떤 시즌을 보여줄 수 있는지 한번 보세요.\n그리고 우리도 상무, 2군에 있던 보석함을 열어보면 되는겁니다.",
+    views: 2300, likes: 152, replies: 6, reposts: 0, shares: 0
+  },
+  {
+    id: "DgbJ2-Rk9SL",
+    dt: "2026-12-02T08:24:57+09:00",
+    dateLabel: "12/02",
+    cat: "투자·제휴",
+    hook: "워렌버핏 사망 속보?",
+    text: "어...?\n워렌버핏 사망...",
+    views: 954, likes: 3, replies: 0, reposts: 0, shares: 0
+  },
+  {
+    id: "DgaN7F_Gq60",
+    dt: "2026-12-01T23:41:13+09:00",
+    dateLabel: "12/01",
+    cat: "투자·제휴",
+    hook: "제스파 목어깨 마사지기 리뷰",
+    text: "30대 되니까 자고 일어나도 목이랑 승모근이 안 풀려 있네요…\n\n제스파 해피메이트 쿠션형 목어깨 마사지기(ZP954), 리뷰 5,558개 훑어봤습니다.\n지압볼 4개에 3단계 강도·온열, 2분마다 회전 방향 자동 전환. 리뷰 만족도는 최고 72%·좋음 17%입니다.\n\n단점부터.\n① 유선입니다. 어댑터 꽂는 24W라 콘센트 근처에서만 쓰고, 대신 차량 시거잭도 됩니다.\n② 1.2kg이라 목에 걸치면 묵직하고, 쿠션형이라 누우면 체중이 실려 세게 느껴집니다.\n③ 목과 어깨 경계가 꽤 아프다는 후기가 있어 첫날은 약하게 시작하는 게 좋습니다.\n\n실속 팁: 같은 모델인데 핑크 44,500원, 스카이블루 71,500원으로 색상 따라 2만 7천 원 차이 납니다.\n\n목·어깨 마사지기 쓰시는 분들, 쿠션형이랑 어깨걸이형 중에 뭐가 더 시원하던가요?",
+    views: 3800, likes: 1, replies: 1, reposts: 0, shares: 0
+  },
+  {
+    id: "DgZ39uXGt1s",
+    dt: "2026-12-01T20:29:21+09:00",
+    dateLabel: "12/01",
+    cat: "소통·스하리",
+    hook: "중학교 음악교사 질문형",
+    text: "Ai를 좋아하는 중학교 음악교사입니다!\n진짜 요즘 선생님들 고생하십니다.\n저는 다른분들보다 스펙타클한 교사생활을 한거같아요.\n솔직히 가장 인상깊었던 사건은 무엇이 있으신가요?",
+    views: 11000, likes: 15, replies: 18, reposts: 0, shares: 2
+  },
+  {
+    id: "DgYmEviE-Eu",
+    dt: "2026-12-01T08:33:47+09:00",
+    dateLabel: "12/01",
+    cat: "AI·후기",
+    hook: "바이브 코딩 자랑 요청",
+    text: "바이브 코딩으로 만든\n앱이나 웹 자랑해줄 사람?!!?\n\n나도 바이브코딩 너무너무 관심 많은데\n다들 어떤 거 만들었나 궁금해!\n\n여기에 다 자랑해주라 전부 들어가볼게!",
+    views: 2300, likes: 4, replies: 5, reposts: 1, shares: 0
+  },
+  {
+    id: "DgRrizkmroM",
+    dt: "2026-11-28T16:06:53+09:00",
+    dateLabel: "11/28",
+    cat: "투자·제휴",
+    hook: "금값 5년 차트 + 골드바 링크",
+    text: "금값 5년 차트 한 번만 펼쳐 보세요.\n\n올해 1월 $4,745 찍고 최근 $3,650대까지 고점 대비 23% 가까이 빠졌다가 어제부터 다시 반등(+2.4%) 시작했습니다.\n\n국내 KRX 금현물도 1g당 157,350원(+1.85%)으로 바닥 다지고 고개 드는 자리예요.\n\n실물 골드바 찾으시는 분들은 댓글 링크 참고하세요 👇",
+    views: 4600, likes: 2, replies: 1, reposts: 0, shares: 0
+  },
+  {
+    id: "DgLrVAzmk87",
+    dt: "2026-11-26T08:09:34+09:00",
+    dateLabel: "11/26",
+    cat: "AI·후기",
+    hook: "AI는 이런거 못합니다 (유머)",
+    text: "Ai는 이런거 못합니다.\n\n내가 차키를 주웠는데\n17년도에 치질수술을 했거든?\n그래서 김치뚜껑을 따는데\n10분일찍 결혼식 해도 될까?\n무당왈 회사 가지말라. 화를 면하라\n\n이걸본 당신은 휴먼입니다.",
+    views: 1700, likes: 4, replies: 2, reposts: 0, shares: 0
+  },
+  {
+    id: "DgIBHWxGlZb",
+    dt: "2026-11-24T22:02:58+09:00",
+    dateLabel: "11/24",
+    cat: "투자·제휴",
+    hook: "비트코인 자동매매봇 주의",
+    text: "슬슬 비트코인가지고 자동매매봇이니 또 헛소리들이 슬슬 보이기 시작함.\n이럴때 설거지당하기 일수이니 다들 엔비디아때문에 급 포모와서 들어가는거 눈돌지말고 신중하시길.",
+    views: 2100, likes: 1, replies: 0, reposts: 0, shares: 0
+  },
+  {
+    id: "DgFd2SeAqF4",
+    dt: "2026-11-23T22:16:40+09:00",
+    dateLabel: "11/23",
+    cat: "AI·후기",
+    hook: "AI 인증사진 주의",
+    text: "다들 책팔이든 뭔가는 팔아야겠고. Ai로 인증사진은 미친듯이 올리고.\n진짜 ai쓰는 일반인들은 모두 흔들리지마세요.\n잘되고 돈되면 왜 오픈합니까?\n지혼자 수익 다먹어야지ㅋㅋ\n속는 흑우분들 없으시죠?",
+    views: 1200, likes: 1, replies: 1, reposts: 0, shares: 0
+  },
+  {
+    id: "Df8c4cGipLz",
+    dt: "2026-11-19T22:00:00+09:00",
+    dateLabel: "11/19",
+    cat: "투자·제휴",
+    hook: "금값 -25% 분할매수",
+    text: "금값 오늘 또 빠졌다고 난리인데\n5년 차트 켜보면 얘기가 좀 다릅니다.\n\n올해만 -25%, 14개월 만의 최저치라 지금은 떨어질 때가 아니라 주워 담을 타이밍.\n\n역사는 결국 우상향합니다 🟡",
+    views: 6700, likes: 35, replies: 2, reposts: 0, shares: 2
+  }
+];
+
+const NOW = new Date("2026-12-19T19:30:00+09:00").getTime();
+let period = "all";
+let catFilter = "all";
+let sortBy = "views";
+let selectedId = null;
+
+function fmtNum(n) {
+  if (n >= 10000) return (n / 10000).toFixed(n % 10000 === 0 ? 0 : 1) + "만";
+  return n.toLocaleString("ko-KR");
+}
+
+function enrich(p) {
+  const react = p.likes + p.replies + p.reposts + p.shares;
+  const rate = p.views > 0 ? (react / p.views) * 100 : 0;
+  return { ...p, react, rate };
+}
+
+function getFiltered() {
+  const daysMap = { "7d": 7, "3d": 3 };
+  const limitMs = daysMap[period] ? daysMap[period] * 86400000 : Infinity;
+  return POSTS.map(enrich).filter(p => {
+    const age = NOW - new Date(p.dt).getTime();
+    if (age > limitMs) return false;
+    if (catFilter !== "all" && p.cat !== catFilter) return false;
+    return true;
+  });
+}
+
+function render() {
+  const items = getFiltered();
+  const sorted = [...items].sort((a, b) => {
+    if (sortBy === "views") return b.views - a.views;
+    if (sortBy === "rate") return b.rate - a.rate;
+    if (sortBy === "shares") return b.shares - a.shares || b.views - a.views;
+    return new Date(b.dt).getTime() - new Date(a.dt).getTime();
+  });
+
+  const totViews = items.reduce((s, p) => s + p.views, 0);
+  const totReact = items.reduce((s, p) => s + p.react, 0);
+  const avgRate = totViews > 0 ? (totReact / totViews) * 100 : 0;
+  document.getElementById("kpi-rate").innerHTML = avgRate.toFixed(2) + '<span class="unit">%</span>';
+  document.getElementById("kpi-rate-sub").textContent =
+    `선택 ${items.length}글 · 총 반응 ${totReact.toLocaleString("ko-KR")}건 / 조회 ${fmtNum(totViews)}`;
+
+  // Pattern breakdown across filtered items (or all if empty)
+  const baseForCat = items.length ? items : POSTS.map(enrich);
+  const cats = ["실용팁", "소통·스하리", "투자·제휴", "AI·후기"];
+  const catStats = cats.map(c => {
+    const sub = baseForCat.filter(p => p.cat === c);
+    const v = sub.reduce((s, p) => s + p.views, 0);
+    const r = sub.reduce((s, p) => s + p.react, 0);
+    return {
+      cat: c,
+      count: sub.length,
+      avgViews: sub.length ? Math.round(v / sub.length) : 0,
+      rate: v > 0 ? (r / v) * 100 : 0
+    };
+  }).filter(x => x.count > 0);
+  const maxAvg = Math.max(1, ...catStats.map(x => x.avgViews));
+  document.getElementById("pattern-list").innerHTML = catStats.map(x => {
+    const pct = Math.max(6, Math.round((x.avgViews / maxAvg) * 100));
+    return `
+      <div class="pattern-row">
+        <div class="pattern-meta">
+          <span class="pattern-name">${x.cat} <span style="color:var(--faint);font-weight:500;">(${x.count})</span></span>
+          <span class="pattern-stat">평균 ${fmtNum(x.avgViews)}조회 · 반응 ${x.rate.toFixed(1)}%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-bar" style="width:${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  // Bar chart in chronological order
+  const chrono = [...items].sort((a, b) => new Date(a.dt) - new Date(b.dt));
+  const maxV = Math.max(1, ...chrono.map(p => p.views));
+  const topViewId = chrono.reduce((best, p) => (!best || p.views > best.views ? p : best), null)?.id;
+  document.getElementById("bar-chart").innerHTML = chrono.map(p => {
+    const h = Math.max(6, Math.round((Math.sqrt(p.views) / Math.sqrt(maxV)) * 100));
+    const cls = ["bar-col"];
+    if (p.id === topViewId) cls.push("top");
+    if (p.id === selectedId) cls.push("selected");
+    return `
+      <button class="${cls.join(" ")}" data-id="${p.id}" title="${p.hook}">
+        <span class="bar-val">${fmtNum(p.views)}</span>
+        <div class="bar-track"><div class="bar-fill" style="height:${h}%"></div></div>
+        <span class="bar-date">${p.dateLabel}</span>
+      </button>
+    `;
+  }).join("");
+
+  document.getElementById("list-summary").textContent = `${sorted.length}개 글 · 합계 ${fmtNum(totViews)} 조회`;
+
+  document.getElementById("post-list").innerHTML = sorted.map((p, i) => {
+    const isOpen = p.id === selectedId;
+    const pillCls = p.views >= 10000 ? "cat-pill viral" : (p.cat === "AI·후기" ? "cat-pill ai" : "cat-pill");
+    const likeShare = p.react > 0 ? Math.round((p.likes / p.react) * 100) : 0;
+    const repShare = p.react > 0 ? Math.round((p.replies / p.react) * 100) : 0;
+    const rpShare = p.react > 0 ? Math.round(((p.reposts + p.shares) / p.react) * 100) : 0;
+    return `
+      <div class="post-item ${isOpen ? "open highlight" : ""}" id="post-${p.id}">
+        <button class="post-btn" data-toggle="${p.id}">
+          <div class="post-top">
+            <span class="post-rank">${i + 1}</span>
+            <div class="post-title-wrap">
+              <div class="post-title">${p.hook}</div>
+              <div class="post-tags">
+                <span class="${pillCls}">${p.cat}</span>
+                <span>${p.dateLabel}</span>
+              </div>
+            </div>
+          </div>
+          <div class="post-metrics">
+            <div class="m-cell"><span class="m-lbl">조회</span><span class="m-num views">${fmtNum(p.views)}</span></div>
+            <div class="m-cell"><span class="m-lbl">좋아요</span><span class="m-num">${fmtNum(p.likes)}</span></div>
+            <div class="m-cell"><span class="m-lbl">답글</span><span class="m-num">${fmtNum(p.replies)}</span></div>
+            <div class="m-cell"><span class="m-lbl">리포·공유</span><span class="m-num">${fmtNum(p.reposts + p.shares)}</span></div>
+            <div class="m-cell"><span class="m-lbl">반응률</span><span class="m-num rate">${p.rate.toFixed(1)}%</span></div>
+          </div>
+        </button>
+        <div class="post-detail">
+          <div class="post-body">${p.text.replace(/</g, "&lt;")}</div>
+          <div class="detail-foot">
+            <div class="ratio-pills">
+              <span>좋아요 ${likeShare}%</span>
+              <span>답글 ${repShare}%</span>
+              <span>확산(리포·공유) ${rpShare}%</span>
+            </div>
+            <a class="ext-link" href="https://www.threads.com/@ai_normal_man/post/${p.id}">원문 보기</a>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+document.getElementById("period-chips").addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  if (btn.dataset.period) {
+    period = btn.dataset.period;
+    document.querySelectorAll("[data-period]").forEach(b => b.classList.toggle("active", b === btn));
+  } else if (btn.dataset.cat) {
+    catFilter = btn.dataset.cat;
+    document.querySelectorAll("[data-cat]").forEach(b => b.classList.toggle("active", b === btn));
+  }
+  render();
+});
+
+document.getElementById("sort-chips").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-sort]");
+  if (!btn) return;
+  sortBy = btn.dataset.sort;
+  document.querySelectorAll("[data-sort]").forEach(b => b.classList.toggle("active", b === btn));
+  render();
+});
+
+document.getElementById("bar-chart").addEventListener("click", e => {
+  const col = e.target.closest("[data-id]");
+  if (!col) return;
+  selectedId = col.dataset.id;
+  render();
+  const el = document.getElementById("post-" + selectedId);
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+});
+
+document.getElementById("post-list").addEventListener("click", e => {
+  const btn = e.target.closest("[data-toggle]");
+  if (!btn) return;
+  const id = btn.dataset.toggle;
+  selectedId = selectedId === id ? null : id;
+  render();
+});
+
+document.getElementById("cat-reset").classList.add("active");
+render();
+</script>
+</body>
+</html>

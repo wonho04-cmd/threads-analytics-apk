@@ -1,0 +1,70 @@
+# 스레드 분석기 (Threads Analytics) — Android WebView APK
+
+`mini-apps/threads-analytics/index.html`을 그대로 품은 안드로이드 WebView 앱입니다.
+로컬에 Android SDK 없이 GitHub Actions(`ubuntu-latest`)에서 APK를 만드는 구성을 기준으로 합니다.
+
+- 패키지명: `com.wonho.threadsanalytics`
+- 앱 이름: `스레드 분석기`
+- compileSdk / targetSdk: 34, minSdk: 24
+- AGP 8.5.2 · Kotlin 2.0.21 · Gradle 8.7 · JDK 17
+
+## 구조
+
+```
+threads-analytics-apk/
+├── .github/workflows/build-apk.yml        # GitHub Actions: gradle assembleDebug → artifact
+├── .gitignore
+├── README.md
+├── build.gradle.kts
+├── settings.gradle.kts
+├── gradle.properties
+├── gradle/wrapper/gradle-wrapper.properties   # 로컬 참고용 (jar 없음, CI는 setup-gradle 사용)
+└── app/
+    ├── build.gradle.kts
+    └── src/main/
+        ├── AndroidManifest.xml
+        ├── java/com/wonho/threadsanalytics/MainActivity.kt
+        ├── assets/
+        │   ├── index.html                     # 미니앱 원본 그대로 (바이트 동일)
+        │   └── _platform/
+        │       ├── pictures/chart-clipboard.png
+        │       └── backdrops/j7.jpg
+        └── res/
+            ├── drawable/ic_launcher_foreground.xml
+            ├── mipmap-anydpi-v26/ic_launcher.xml, ic_launcher_round.xml
+            ├── mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png, ic_launcher_round.png
+            └── values/{colors,strings,styles}.xml
+```
+
+## WebView 동작
+
+- `file:///android_asset/index.html`을 전체 화면 WebView로 엽니다. JavaScript, DOM storage 사용.
+- 상태바·내비게이션바 색 `#0D1117`, 앱 테마도 다크(`Theme.Material.NoActionBar`)라
+  페이지의 `prefers-color-scheme: dark` 팔레트가 적용됩니다.
+- `prompt:` / `pickle:` 링크(새로고침·글감 추천 버튼): 오류 페이지 대신 요청 문구를 클립보드에 복사하고
+  토스트로 안내합니다. 피클 앱 안에서만 동작하던 버튼이 WebView에서 깨지지 않게 한 처리입니다.
+- `http(s)` 링크(글별 "원문 보기"): 기기 기본 브라우저로 엽니다.
+- 뒤로가기: WebView 히스토리가 있으면 `goBack()`, 없으면 앱 종료.
+- `_platform/` 이미지 2종(로고, 히어로 배경)은 미니앱 런타임에서만 제공되므로 같은 경로에 PNG/JPG로 생성해 넣었습니다.
+  덕분에 `assets/index.html`은 원본과 SHA-256이 같습니다.
+
+## 빌드
+
+### GitHub Actions (권장, 로컬 SDK 불필요)
+
+1. 이 폴더를 저장소에 push (기본 브랜치 `main`/`master`) 또는 Actions에서 **Build APK → Run workflow**.
+2. 워크플로가 `gradle assembleDebug`를 실행하고 `threads-analytics-apk` 아티팩트로
+   `app-debug.apk`를 업로드합니다.
+3. Actions 실행 페이지 하단 **Artifacts → threads-analytics-apk** 다운로드 → 압축 풀면 `app-debug.apk`.
+   debug keystore로 자동 서명되어 바로 설치됩니다.
+
+### 로컬
+
+Gradle 8.7과 JDK 17이 있으면 `gradle assembleDebug` (wrapper jar는 포함하지 않았습니다).
+결과물: `app/build/outputs/apk/debug/app-debug.apk`.
+
+## 데이터 갱신
+
+APK 안의 HTML은 빌드 시점 스냅샷입니다. 최신 조회수 반영은
+`mini-apps/threads-analytics/index.html`을 `app/src/main/assets/index.html`로 다시 복사한 뒤
+다시 빌드(commit & push → Actions)하면 됩니다.

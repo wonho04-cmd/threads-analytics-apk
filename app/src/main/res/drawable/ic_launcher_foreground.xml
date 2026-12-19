@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- ascending chart bars, kept inside the 66dp adaptive-icon safe zone -->
+    <path
+        android:fillColor="#1F6FEB"
+        android:pathData="M32,60 h9 v14 h-9 z" />
+    <path
+        android:fillColor="#58A6FF"
+        android:pathData="M45,51 h9 v23 h-9 z" />
+    <path
+        android:fillColor="#79C0FF"
+        android:pathData="M58,40 h9 v34 h-9 z" />
+    <!-- baseline -->
+    <path
+        android:fillColor="#30363D"
+        android:pathData="M30,76 h40 v2.5 h-40 z" />
+    <!-- accent dot -->
+    <path
+        android:fillColor="#3FB950"
+        android:pathData="M62.5,31 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
+</vector>
