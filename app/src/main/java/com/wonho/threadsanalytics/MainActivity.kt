@@ -22,7 +22,7 @@ import android.widget.Toast
  * Full-screen WebView shell for the "스레드 분석기" mini-app.
  *
  * The whole app is the single self-contained page in assets/index.html
- * (plus its _platform images). Links that only make sense inside Pickle
+ * (inline SVG icon + embedded backdrop image). Links that only make sense inside Pickle
  * ("prompt:" / "pickle:") are turned into a clipboard copy + toast instead
  * of an "unknown URL scheme" error page, and external links open in the
  * device browser.

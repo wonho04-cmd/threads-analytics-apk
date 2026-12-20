@@ -6,7 +6,7 @@
 - 패키지명: `com.wonho.threadsanalytics`
 - 앱 이름: `스레드 분석기`
 - compileSdk / targetSdk: 34, minSdk: 24
-- 버전: 1.1.0 (versionCode 2) — 🔥 인용 추천 / 📊 내 계정 분석 / 💡 터지는 공식 탭
+- 버전: 1.2.0 (versionCode 3) — 🔥 인용 추천 / 📊 내 계정 분석 / 💡 터지는 공식 탭
 - 권한: INTERNET (feed.json 원격 새로고침용, 실패 시 앱 내장 데이터로 동작)
 - AGP 8.5.2 · Kotlin 2.0.21 · Gradle 8.7 · JDK 17
 
@@ -21,16 +21,14 @@ threads-analytics-apk/
 ├── settings.gradle.kts
 ├── gradle.properties
 ├── gradle/wrapper/gradle-wrapper.properties   # 로컬 참고용 (jar 없음, CI는 setup-gradle 사용)
+├── feed.json                              # 인기글 8건 + 인용 멘트 초안 (앱이 원격으로 읽음)
 └── app/
     ├── build.gradle.kts
     └── src/main/
         ├── AndroidManifest.xml
         ├── java/com/wonho/threadsanalytics/MainActivity.kt
         ├── assets/
-        │   ├── index.html                     # 미니앱 원본 그대로 (바이트 동일)
-        │   └── _platform/
-        │       ├── pictures/chart-clipboard.png
-        │       └── backdrops/j7.jpg
+        │   └── index.html                     # 미니앱 원본 그대로 (바이트 동일, 이미지 내장)
         └── res/
             ├── drawable/ic_launcher_foreground.xml
             ├── mipmap-anydpi-v26/ic_launcher.xml, ic_launcher_round.xml
@@ -43,12 +41,13 @@ threads-analytics-apk/
 - `file:///android_asset/index.html`을 전체 화면 WebView로 엽니다. JavaScript, DOM storage 사용.
 - 상태바·내비게이션바 색 `#0D1117`, 앱 테마도 다크(`Theme.Material.NoActionBar`)라
   페이지의 `prefers-color-scheme: dark` 팔레트가 적용됩니다.
-- `prompt:` / `pickle:` 링크(새로고침·글감 추천 버튼): 오류 페이지 대신 요청 문구를 클립보드에 복사하고
+- `prompt:` / `pickle:` 링크(새 글 가져오기 요청·후크 다듬기 요청 버튼): 오류 페이지 대신 요청 문구를 클립보드에 복사하고
   토스트로 안내합니다. 피클 앱 안에서만 동작하던 버튼이 WebView에서 깨지지 않게 한 처리입니다.
 - `http(s)` 링크(글별 "원문 보기"): 기기 기본 브라우저로 엽니다.
 - 뒤로가기: WebView 히스토리가 있으면 `goBack()`, 없으면 앱 종료.
-- `_platform/` 이미지 2종(로고, 히어로 배경)은 미니앱 런타임에서만 제공되므로 같은 경로에 PNG/JPG로 생성해 넣었습니다.
-  덕분에 `assets/index.html`은 원본과 SHA-256이 같습니다.
+- v1.2.0부터 헤더 아이콘은 인라인 SVG, 히어로 카드 배경은 HTML 안에 base64로 내장했습니다.
+  Android `aapt`가 `_`로 시작하는 폴더(`_platform/`)를 APK 자산에서 제외해 아이콘이 깨지던 문제를 없앴습니다.
+  덕분에 `assets/index.html`은 미니앱 원본과 바이트 단위로 같습니다.
 
 ## 빌드
 
@@ -65,12 +64,13 @@ threads-analytics-apk/
 Gradle 8.7과 JDK 17이 있으면 `gradle assembleDebug` (wrapper jar는 포함하지 않았습니다).
 결과물: `app/build/outputs/apk/debug/app-debug.apk`.
 
-## 데이터 갱신 (v1.1.0~)
+## 데이터 갱신 (v1.2.0~)
 
-- 저장소 루트 `feed.json`: `updated_at`, `account`(30일 지표 + 최근 20개 글), `viral_formula`, `quote_picks`(인기글 8개 + 인용 멘트 초안).
-- 앱의 `🔥 인용 추천` 탭 **새로고침** 버튼은 `https://raw.githubusercontent.com/wonho04-cmd/threads-analytics-apk/main/feed.json?t=<시각>`을 불러옵니다. 저장소가 비공개이거나 오프라인이면 조용히 앱에 내장된 `EMBEDDED_FEED`로 폴백합니다.
-- **추추에게 새로 긁어와 요청** 버튼은 `prompt:스레드 인용 인기글 지금 새로 긁어서 feed.json 업데이트해 줘` 링크로, WebView가 문구를 클립보드에 복사하고 토스트로 안내합니다. 피클 채팅에 붙여넣으면 됩니다.
-- `feed.json`을 갱신해 push하면 `새로고침`으로 최신 인용 추천을 받을 수 있습니다(저장소가 공개일 때). APK 내장 데이터까지 바꾸려면 `mini-apps/threads-analytics/index.html`을 다시 복사해 재빌드합니다.
+- 저장소 루트 `feed.json`: `updated_at`, `account`(30일 지표 + 최근 20개 글), `viral_formula`, `quote_picks`(인기글 8개 + 후크 강화 인용 멘트 초안).
+- 앱의 `🔥 인용 추천` 탭 **최신 목록 불러오기** 버튼은 `https://raw.githubusercontent.com/wonho04-cmd/threads-analytics-apk/main/feed.json?t=<시각>`을 불러옵니다. 저장소가 비공개이거나 오프라인이면 조용히 앱에 내장된 `EMBEDDED_FEED`로 폴백합니다.("08시·17시 또는 새 글 요청 뒤 눌러서 화면을 갱신해요")
+- **추추에게 새 글 가져오기 요청** 버튼은 `prompt:스레드 인기글 지금 새로 긁어와서 feed.json의 인용 추천 8개를 새 인기글 8개로 갈아끼워 줘` 링크로, WebView가 문구를 클립보드에 복사하고 토스트로 안내합니다. 피클 채팅에 붙여넣으면 됩니다.
+- **인용 멘트 후크 다듬기 요청** 버튼은 `prompt:스레드 인기글 인용 추천 8개 보고 오늘 인용할 글 3개 골라서 인용 멘트를 내 말투로 후크 강하게 다듬어줘` 링크입니다.
+- `feed.json`을 갱신해 push하면 **최신 목록 불러오기**로 최신 인용 추천을 받을 수 있습니다(저장소가 공개일 때). APK 내장 데이터까지 바꾸려면 `mini-apps/threads-analytics/index.html`을 다시 복사해 재빌드합니다.
 
 ## 데이터 갱신
 
