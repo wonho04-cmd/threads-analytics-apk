@@ -6,7 +6,7 @@
 - 패키지명: `com.wonho.threadsanalytics`
 - 앱 이름: `스레드 분석기`
 - compileSdk / targetSdk: 34, minSdk: 24
-- 버전: 1.2.0 (versionCode 3) — 🔥 인용 추천 / 📊 내 계정 분석 / 💡 터지는 공식 탭
+- 버전: 1.3.0 (versionCode 4) — 🔥 인용 추천 / 📊 내 계정 분석 / 💡 터지는 공식 / ✍️ 글쓰기 탭
 - 권한: INTERNET (feed.json 원격 새로고침용, 실패 시 앱 내장 데이터로 동작)
 - AGP 8.5.2 · Kotlin 2.0.21 · Gradle 8.7 · JDK 17
 
@@ -66,11 +66,12 @@ Gradle 8.7과 JDK 17이 있으면 `gradle assembleDebug` (wrapper jar는 포함�
 
 ## 데이터 갱신 (v1.2.0~)
 
-- 저장소 루트 `feed.json`: `updated_at`, `account`(30일 지표 + 최근 20개 글), `viral_formula`, `quote_picks`(인기글 8개 + 후크 강화 인용 멘트 초안).
+- 저장소 루트 `feed.json`: `updated_at`, `account`(30일 지표 + 최근 20개 글), `viral_formula`, `quote_picks`(인기글 8개 + 후크 강화 인용 멘트 초안), `writer_updated_at`, `trend_topics`(뜨는 주제 8개: keyword·category·reason·hook_idea·source), `trend_drafts`(내 말투 초안 3개).
 - 앱의 `🔥 인용 추천` 탭 **최신 목록 불러오기** 버튼은 `https://raw.githubusercontent.com/wonho04-cmd/threads-analytics-apk/main/feed.json?t=<시각>`을 불러옵니다. 저장소가 비공개이거나 오프라인이면 조용히 앱에 내장된 `EMBEDDED_FEED`로 폴백합니다.("08시·17시 또는 새 글 요청 뒤 눌러서 화면을 갱신해요")
 - **추추에게 새 글 가져오기 요청** 버튼은 `prompt:스레드 인기글 지금 새로 긁어와서 feed.json의 인용 추천 8개를 새 인기글 8개로 갈아끼워 줘` 링크로, WebView가 문구를 클립보드에 복사하고 토스트로 안내합니다. 피클 채팅에 붙여넣으면 됩니다.
 - **인용 멘트 후크 다듬기 요청** 버튼은 `prompt:스레드 인기글 인용 추천 8개 보고 오늘 인용할 글 3개 골라서 인용 멘트를 내 말투로 후크 강하게 다듬어줘` 링크입니다.
 - `feed.json`을 갱신해 push하면 **최신 목록 불러오기**로 최신 인용 추천을 받을 수 있습니다(저장소가 공개일 때). APK 내장 데이터까지 바꾸려면 `mini-apps/threads-analytics/index.html`을 다시 복사해 재빌드합니다.
+- **✍️ 글쓰기 탭 (v1.3.0)**: 오늘의 공개 검색 트렌드(네이버 데이터랩 쇼핑인사이트·Google Trends·언론 보도)로 뽑은 `trend_topics` 카드의 **이 주제로 초안 요청** 버튼은 `prompt:뜨는 주제 '<키워드>' 키워드로 내 말투 참고해서 쓰레드 글 초안 써줘` 링크입니다. `trend_drafts` 3건은 **초안 복사** 버튼으로 바로 복사합니다. 네이버 크리에이터 어드바이저(로그인 필요) 키워드는 직접 입력 칸에 붙여넣으면 **추추에게 글 써달라고 하기** 링크의 `href`가 즉시 `prompt:` 문장으로 바뀌고, **프롬프트 복사** 버튼으로도 같은 문장을 복사할 수 있습니다. 입력값은 `localStorage`의 `writer_keywords`·`writer_category`에 저장됩니다.
 
 ## 데이터 갱신
 
